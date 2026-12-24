@@ -61,7 +61,7 @@
     }
 
     return {
-      subjects: [{ id: uid(), name: '', credits: 4, classStrength: 60, marks: '', avg: '' }],
+      subjects: [{ id: uid(), name: 'Subject 1', credits: 4, classStrength: 60, marks: '', avg: '' }],
     };
   }
 
@@ -596,7 +596,14 @@
   });
 
   document.getElementById('btn-add').addEventListener('click', () => {
-    const s = { id: uid(), name: '', credits: 4, classStrength: 60, marks: '', avg: '' };
+    const s = {
+      id: uid(),
+      name: `Subject ${state.subjects.length + 1}`,
+      credits: 4,
+      classStrength: 60,
+      marks: '',
+      avg: '',
+    };
     state.subjects.push(s);
     lastAddedId = s.id;
     save();
@@ -606,7 +613,7 @@
   });
 
   document.getElementById('btn-clear').addEventListener('click', () => {
-    const s = { id: uid(), name: '', credits: 4, classStrength: 60, marks: '', avg: '' };
+    const s = { id: uid(), name: 'Subject 1', credits: 4, classStrength: 60, marks: '', avg: '' };
     state.subjects = [s];
     lastAddedId = s.id;
     save();
