@@ -1102,62 +1102,6 @@ html, body {
   color: var(--muted);
 }
 
-.card-foot {
-  padding: 11px 20px;
-  background: var(--surface-alt);
-  border-top: 1px solid var(--border);
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.foot-legend {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-  color: var(--muted);
-}
-
-.legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.legend-dot.rel { background: var(--crimson-bright); box-shadow: 0 0 8px var(--crimson-bright); }
-.legend-dot.abs { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
-.sep { color: var(--subtle); }
-
-.sd-opt {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-
-.sd-opt-in {
-  width: 68px;
-  padding: 5px 8px;
-  border: 1px solid var(--border-crimson);
-  border-radius: 7px;
-  background: var(--input-bg);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
-}
-.sd-opt-in:focus {
-  outline: none;
-  border-color: var(--crimson-bright);
-  box-shadow: 0 0 0 2.5px var(--ring);
-}
-
 /* ==================== RED-TO-ORANGE NS GRADE SCALE ==================== */
 .quick-ns {
   padding: 18px 20px 20px;
@@ -1497,10 +1441,6 @@ html, body {
   .subject-table td.cell-grade { text-align: right !important; }
   .subject-table td.cell-grade .grade-wrap { justify-content: flex-end; }
   .subject-table td.cell-grade .mod-tag { display: inline-block; margin-left: 4px; }
-
-  .card-foot { padding: 12px 14px; flex-direction: column; align-items: flex-start; gap: 10px; }
-  .sd-opt { width: 100%; justify-content: space-between; }
-  .sd-opt-in { width: 92px; min-height: 38px; font-size: 15px; }
 
   .quick-ns { padding: 15px 14px; }
   .quick-ns-top { flex-direction: column; align-items: flex-start; gap: 10px; }

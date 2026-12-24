@@ -57,13 +57,11 @@
     if (loaded) {
       return {
         subjects: loaded.subjects,
-        customSd: loaded.customSd ?? '',
       };
     }
 
     return {
       subjects: [{ id: uid(), name: '', credits: 4, classStrength: 60, marks: '', avg: '' }],
-      customSd: '',
     };
   }
 
@@ -126,17 +124,12 @@
 
   /**
    * Realistic SD estimate (0-100 exam) when only Class Average is entered.
-   * Uses Custom SD if the user specifies one in the footer.
    */
   function getAssumedSD(avg) {
-    const custom = Number(state.customSd);
-    if (state.customSd !== '' && Number.isFinite(custom) && custom > 0) {
-      return { sd: custom, isCustom: true };
-    }
     const m = Math.max(0, Math.min(100, Number(avg)));
-    if (!Number.isFinite(m)) return { sd: 12, isCustom: false };
+    if (!Number.isFinite(m)) return 12;
     const room = Math.min(m, 100 - m);
-    return { sd: Number(Math.min(15, Math.max(5, room / 2.5)).toFixed(1)), isCustom: false };
+    return Number(Math.min(15, Math.max(5, room / 2.5)).toFixed(1));
   }
 
   function evalSubject(s) {
@@ -149,20 +142,20 @@
       return { ready: false, isAbs };
     }
 
-    const sdInfo = isAbs ? { sd: 0, isCustom: false } : getAssumedSD(Number(s.avg));
+    const usedSd = isAbs ? 0 : getAssumedSD(Number(s.avg));
     // Section 9.4 moderation is permanently active per NSUT Ordinance
     const res = evaluateCourse(
       {
         mode: 'auto',
         marks: Number(s.marks),
         mean: isAbs ? 0 : Number(s.avg),
-        sd: sdInfo.sd,
+        sd: usedSd,
         classStrength: cs > 0 ? cs : 60,
         credits: Number(s.credits) || 0,
       },
       { applyModeration: true }
     );
-    return { ready: true, isAbs, usedSd: sdInfo.sd, isCustomSd: sdInfo.isCustom, ...res };
+    return { ready: true, isAbs, usedSd, ...res };
   }
 
   function updateBanner() {
@@ -199,9 +192,7 @@
     }
     const cls = r.ns > 0 ? 'pos' : r.ns < 0 ? 'neg' : '';
     const arrow = r.ns > 0 ? '<span class="ns-arrow">▲</span>' : r.ns < 0 ? '<span class="ns-arrow">▼</span>' : '';
-    const prefix = r.isCustomSd ? '' : '~';
-    const tag = r.isCustomSd ? `σ=${r.usedSd}` : `est. σ=${r.usedSd}`;
-    return `<span class="ns-chip ${cls}">${arrow}${prefix}${r.ns > 0 ? '+' : ''}${formatNum(r.ns, 2)}</span><span class="sub-tag">${tag}</span>`;
+    return `<span class="ns-chip ${cls}">${arrow}~${r.ns > 0 ? '+' : ''}${formatNum(r.ns, 2)}</span><span class="sub-tag">est. σ=${r.usedSd}</span>`;
   }
 
   function gradeHtml(r) {
@@ -504,33 +495,52 @@
   function initAudio() {
     const audio = document.getElementById('doom-audio');
     if (!audio) return;
-    audio.volume = 0.5;
+    audio.volume = 0.6;
 
-    async function tryAutoplay() {
-      if (!audio.paused) return true;
-      try {
-        await audio.play();
-        return true;
-      } catch {
-        return false;
+    // Many browsers block unmuted autoplay before a user gesture, OR allow muted autoplay.
+    // Strategy:
+    // 1. Try immediate unmuted playback.
+    // 2. If blocked, start muted playback immediately so audio is buffered & advancing from second 0,
+    //    then unmute seamlessly on the very first pointer/touch/key/scroll/click interaction.
+    let unlocked = false;
+    const gestureEvents = ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'click', 'wheel'];
+
+    function removeUnlockListeners() {
+      for (const ev of gestureEvents) {
+        window.removeEventListener(ev, unlockAudio, true);
       }
     }
 
-    // Attempt immediate autoplay on load; if browser blocks, unlock on first user gesture
-    tryAutoplay().then((ok) => {
-      if (ok) return;
-      const unlock = async () => {
-        const started = await tryAutoplay();
-        if (started) {
-          window.removeEventListener('pointerdown', unlock, true);
-          window.removeEventListener('keydown', unlock, true);
-          window.removeEventListener('touchstart', unlock, true);
+    async function unlockAudio() {
+      if (unlocked && !audio.paused && !audio.muted) {
+        removeUnlockListeners();
+        return;
+      }
+      try {
+        audio.muted = false;
+        audio.volume = 0.6;
+        if (audio.paused) await audio.play();
+        unlocked = true;
+        removeUnlockListeners();
+      } catch {}
+    }
+
+    (async () => {
+      try {
+        audio.muted = false;
+        await audio.play();
+        unlocked = true;
+      } catch {
+        // Fallback: start muted right away so it's ready, and unmute on first gesture
+        try {
+          audio.muted = true;
+          await audio.play();
+        } catch {}
+        for (const ev of gestureEvents) {
+          window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
         }
-      };
-      window.addEventListener('pointerdown', unlock, true);
-      window.addEventListener('keydown', unlock, true);
-      window.addEventListener('touchstart', unlock, true);
-    });
+      }
+    })();
   }
 
   // ==================== BOOT OVERLAY ====================
@@ -553,14 +563,6 @@
     const open = drawer.hidden;
     drawer.hidden = !open;
     e.currentTarget.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-
-  const customSdEl = document.getElementById('custom-sd');
-  customSdEl.value = state.customSd;
-  customSdEl.addEventListener('input', () => {
-    state.customSd = customSdEl.value;
-    save();
-    renderTable();
   });
 
   document.getElementById('btn-add').addEventListener('click', () => {
