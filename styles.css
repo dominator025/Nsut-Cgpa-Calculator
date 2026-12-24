@@ -190,7 +190,9 @@ html, body {
 
 .bg-doom-wrap {
   position: absolute;
-  inset: -4%;
+  inset: -5%;
+  perspective: 1100px;
+  transform-style: preserve-3d;
   will-change: transform;
   transform: translate3d(0, 0, 0);
 }
@@ -199,11 +201,62 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 22%;
+  object-position: center 18%;
   opacity: 0.76;
   filter: contrast(1.08) saturate(1.05) brightness(0.72);
   animation: doomBreathe 22s ease-in-out infinite alternate;
-  will-change: transform;
+  transition: opacity 0.9s ease, filter 0.9s ease;
+  will-change: transform, opacity, filter;
+}
+
+/* Intro Stage: 3D push-in & tilt on Doctor Doom's face before revealing tools */
+body.intro-stage .bg-doom-img {
+  object-position: center 12%;
+  opacity: 1;
+  filter: contrast(1.14) saturate(1.14) brightness(1.02);
+  animation: doomFaceIdle 5s ease-in-out infinite alternate;
+}
+
+body.intro-playing .bg-doom-img {
+  animation: doomFaceIntro 10s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes doomFaceIdle {
+  0%   { transform: perspective(1100px) translate3d(-0.8%, 0.6%, 0px) rotateX(1.2deg) rotateY(-2deg) scale(1.04); }
+  100% { transform: perspective(1100px) translate3d(0.8%, -0.6%, 24px) rotateX(-1.2deg) rotateY(2deg) scale(1.09); }
+}
+
+@keyframes doomFaceIntro {
+  0%   { transform: perspective(1100px) translate3d(-1.8%, 1.8%, -40px) rotateX(3deg) rotateY(-4deg) scale(1.02); }
+  35%  { transform: perspective(1100px) translate3d(1.4%, 0.2%, 25px) rotateX(-1.5deg) rotateY(3.2deg) scale(1.10); }
+  70%  { transform: perspective(1100px) translate3d(-0.8%, -1.0%, 55px) rotateX(1deg) rotateY(-2deg) scale(1.16); }
+  100% { transform: perspective(1100px) translate3d(0%, -1.6%, 80px) rotateX(0deg) rotateY(0deg) scale(1.20); }
+}
+
+.enter-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 44px;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 11px 24px;
+  border-radius: 999px;
+  background: rgba(12, 12, 16, 0.78);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 42, 75, 0.55);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 0 26px rgba(255, 30, 66, 0.42);
+  pointer-events: none;
+  animation: promptPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes promptPulse {
+  0%, 100% { opacity: 0.82; transform: translateX(-50%) scale(1); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.04); }
 }
 
 [data-theme="light"] .bg-doom-img {
@@ -212,8 +265,8 @@ html, body {
 }
 
 @keyframes doomBreathe {
-  0% { transform: scale(1.02) translateY(0%); }
-  100% { transform: scale(1.09) translateY(-1.5%); }
+  0% { transform: perspective(1100px) scale(1.03) translate3d(0%, 0%, 0px) rotateY(-1deg); }
+  100% { transform: perspective(1100px) scale(1.11) translate3d(0%, -1.6%, 30px) rotateY(1deg); }
 }
 
 .bg-colorgrade {
@@ -222,6 +275,11 @@ html, body {
   background:
     radial-gradient(ellipse 75% 65% at 50% 22%, rgba(61, 220, 132, 0.08), transparent 68%),
     linear-gradient(180deg, rgba(5, 5, 6, 0.35) 0%, rgba(5, 5, 7, 0.56) 55%, rgba(5, 5, 6, 0.84) 100%);
+  transition: opacity 0.9s ease;
+}
+
+body.intro-stage .bg-colorgrade {
+  opacity: 0.22;
 }
 
 [data-theme="light"] .bg-colorgrade {
@@ -305,6 +363,15 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.intro-stage .app {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  pointer-events: none;
 }
 
 /* Tactical Corner Brackets */

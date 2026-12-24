@@ -10,20 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=30" />
 </head>
-<body>
-  <!-- Futuristic Boot Sequence Overlay (brief, auto-dismisses) -->
-  <div id="boot-overlay" class="boot-overlay" aria-hidden="true">
-    <div class="boot-box">
-      <div class="boot-emblem">
-        <img src="assets/nsut-logo.png" alt="NSUT Logo" width="68" height="68" class="boot-logo-img" />
-      </div>
-      <div class="boot-title">NSUT CGPA Calculator</div>
-      <div class="boot-bar"><span class="boot-bar-fill"></span></div>
-    </div>
+<body class="intro-stage">
+  <!-- Minimal tap-to-enter prompt (only shown if browser blocks autoplay) -->
+  <div id="enter-prompt" class="enter-prompt" hidden>
+    <span>Click anywhere to enter</span>
   </div>
-
   <!-- Atmospheric Background Layers (Doctor Doom Remastered Animation) -->
   <div class="bg-layer" aria-hidden="true">
     <div class="bg-doom-wrap">
@@ -37,7 +30,8 @@
     <canvas id="ember-canvas"></canvas>
   </div>
 
-  <!-- Compulsory Theme Audio (controlled by initAudio: skips 3.5s silence, pauses on tab/app switch) -->
+  <!-- Entry Voice + Background Theme Audio -->
+  <audio id="doom-entry-audio" src="assets/doom-entry.mp3" preload="auto"></audio>
   <audio id="doom-audio" src="assets/avengers-theme.mp3" loop preload="auto"></audio>
 
   <div class="app">
@@ -206,7 +200,7 @@
     </footer>
   </div>
 
-  <script src="grading.js?v=26"></script>
-  <script src="app.js?v=26"></script>
+  <script src="grading.js?v=30"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>

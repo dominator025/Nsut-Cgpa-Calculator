@@ -347,11 +347,15 @@
     function draw(time) {
       ctx.clearRect(0, 0, w, h);
 
-      // Smooth mouse parallax on Doctor Doom 4K background
+      // Smooth 3D mouse parallax on Doctor Doom 4K background
       if (bgWrap && !isTouch) {
         mouse.sx += (mouse.tx - mouse.sx) * 0.08;
         mouse.sy += (mouse.ty - mouse.sy) * 0.08;
-        bgWrap.style.transform = `translate3d(${(-mouse.sx * 18).toFixed(2)}px, ${(-mouse.sy * 12).toFixed(2)}px, 0)`;
+        const px = (-mouse.sx * 20).toFixed(2);
+        const py = (-mouse.sy * 14).toFixed(2);
+        const rx = (mouse.sy * 3.2).toFixed(2);
+        const ry = (-mouse.sx * 4.2).toFixed(2);
+        bgWrap.style.transform = `perspective(1100px) translate3d(${px}px, ${py}px, 0) rotateX(${rx}deg) rotateY(${ry}deg)`;
       }
 
       // Layer 1: Ambient Doctor Doom mist dust
@@ -439,28 +443,44 @@
     rafId = requestAnimationFrame(draw);
   }
 
-  // ==================== COMPULSORY AVENGERS THEME AUDIO ====================
-  function initAudio() {
-    const audio = document.getElementById('doom-audio');
-    if (!audio) return;
-    const AUDIO_START_SEC = 3.5; // Skip leading 3.5s silence so music hits immediately
-    audio.volume = 0.6;
+  // ==================== ENTRY VOICE + 3D FACE INTRO -> TOOLS + THEME ====================
+  function initAudioAndIntro() {
+    const entryAudio = document.getElementById('doom-entry-audio');
+    const bgAudio = document.getElementById('doom-audio');
+    const promptEl = document.getElementById('enter-prompt');
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let unlocked = false;
-    let initialSeekDone = false;
-    const gestureEvents = ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'click', 'wheel'];
+    const BG_START_SEC = 3.5; // Skip leading 3.5s silence in Avengers theme
+    if (entryAudio) entryAudio.volume = 1.0;
+    if (bgAudio) bgAudio.volume = 0.55;
 
-    function seekToAudibleStart() {
-      if (initialSeekDone) return;
+    let stage = entryAudio ? 'entry' : 'bg'; // 'entry' -> 'bg'
+    let bgSeekDone = false;
+    let sequenceStarted = false;
+    let toolsRevealed = false;
+    const gestureEvents = ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'click'];
+
+    function seekBgToAudible() {
+      if (!bgAudio || bgSeekDone) return;
       try {
-        if (audio.readyState >= 1 && audio.currentTime < AUDIO_START_SEC) {
-          audio.currentTime = AUDIO_START_SEC;
-          initialSeekDone = true;
+        if (bgAudio.readyState >= 1 && bgAudio.currentTime < BG_START_SEC) {
+          bgAudio.currentTime = BG_START_SEC;
+          bgSeekDone = true;
         }
       } catch {}
     }
 
-    audio.addEventListener('loadedmetadata', seekToAudibleStart, { once: true });
+    if (bgAudio) {
+      bgAudio.addEventListener('loadedmetadata', seekBgToAudible, { once: true });
+    }
+
+    if (entryAudio) {
+      entryAudio.addEventListener('ended', () => {
+        stage = 'bg';
+        revealTools();
+        if (isPageActive()) playActiveAudio();
+      });
+    }
 
     function isPageActive() {
       return !document.hidden && document.hasFocus();
@@ -468,71 +488,89 @@
 
     function removeUnlockListeners() {
       for (const ev of gestureEvents) {
-        window.removeEventListener(ev, unlockAudio, true);
+        window.removeEventListener(ev, onFirstGesture, true);
       }
     }
 
-    async function playIfActive() {
+    async function playActiveAudio() {
       if (!isPageActive()) return false;
-      seekToAudibleStart();
+      const active = stage === 'entry' && entryAudio ? entryAudio : bgAudio;
+      if (!active) return false;
+      if (active === bgAudio) seekBgToAudible();
       try {
-        audio.muted = false;
-        audio.volume = 0.6;
-        if (audio.paused) await audio.play();
-        unlocked = true;
-        removeUnlockListeners();
+        active.muted = false;
+        if (active.paused) await active.play();
         return true;
       } catch {
         return false;
       }
     }
 
-    async function unlockAudio() {
+    function revealTools() {
+      if (toolsRevealed) return;
+      toolsRevealed = true;
+      document.body.classList.remove('intro-stage', 'intro-playing');
+    }
+
+    function startFaceSequence() {
+      if (sequenceStarted) return;
+      sequenceStarted = true;
+      if (promptEl) promptEl.hidden = true;
+      removeUnlockListeners();
+
+      if (reducedMotion) {
+        revealTools();
+        return;
+      }
+
+      document.body.classList.add('intro-playing');
+      // Sync reveal with the full ~10s Doom voiceover (plus 10.2s safety fallback)
+      const durMs =
+        entryAudio && Number.isFinite(entryAudio.duration) && entryAudio.duration > 1
+          ? Math.round(entryAudio.duration * 1000)
+          : 10000;
+      setTimeout(revealTools, durMs + 200);
+    }
+
+    async function onFirstGesture() {
       if (!isPageActive()) return;
-      await playIfActive();
+      const ok = await playActiveAudio();
+      if (ok) {
+        startFaceSequence();
+      }
     }
 
-    function pauseAudio() {
-      if (!audio.paused) audio.pause();
+    function pauseAll() {
+      if (entryAudio && !entryAudio.paused) entryAudio.pause();
+      if (bgAudio && !bgAudio.paused) bgAudio.pause();
     }
 
-    // Pause immediately when switching tabs, minimizing, or switching to another app
+    // Pause immediately when switching tabs, minimizing, or switching apps
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        pauseAudio();
-      } else if (document.hasFocus()) {
-        playIfActive();
+        pauseAll();
+      } else if (document.hasFocus() && sequenceStarted) {
+        playActiveAudio();
       }
     });
-    window.addEventListener('blur', pauseAudio);
-    window.addEventListener('pagehide', pauseAudio);
+    window.addEventListener('blur', pauseAll);
+    window.addEventListener('pagehide', pauseAll);
     window.addEventListener('focus', () => {
-      if (!document.hidden) playIfActive();
+      if (!document.hidden && sequenceStarted) playActiveAudio();
     });
 
-    // Initial playback on load (only if page is active/focused)
+    // Try immediate playback on load; if browser blocks unmuted autoplay, show prompt & start on first tap
     (async () => {
-      const ok = await playIfActive();
-      if (!ok) {
+      const ok = await playActiveAudio();
+      if (ok) {
+        startFaceSequence();
+      } else {
+        if (promptEl) promptEl.hidden = false;
         for (const ev of gestureEvents) {
-          window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+          window.addEventListener(ev, onFirstGesture, { capture: true, passive: true });
         }
       }
     })();
-  }
-
-  // ==================== BOOT OVERLAY ====================
-  function runBoot() {
-    const overlay = document.getElementById('boot-overlay');
-    if (!overlay) return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      overlay.remove();
-      return;
-    }
-    setTimeout(() => {
-      overlay.classList.add('done');
-      setTimeout(() => overlay.remove(), 500);
-    }, 820);
   }
 
   // ==================== EVENTS ====================
@@ -599,6 +637,5 @@
   renderRules();
   renderTable();
   initEmbers();
-  initAudio();
-  runBoot();
+  initAudioAndIntro();
 })();
