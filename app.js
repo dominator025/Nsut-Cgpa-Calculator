@@ -495,15 +495,28 @@
   function initAudio() {
     const audio = document.getElementById('doom-audio');
     if (!audio) return;
+    const AUDIO_START_SEC = 3.5; // Skip leading 3.5s silence so music hits immediately
     audio.volume = 0.6;
 
-    // Many browsers block unmuted autoplay before a user gesture, OR allow muted autoplay.
-    // Strategy:
-    // 1. Try immediate unmuted playback.
-    // 2. If blocked, start muted playback immediately so audio is buffered & advancing from second 0,
-    //    then unmute seamlessly on the very first pointer/touch/key/scroll/click interaction.
     let unlocked = false;
+    let initialSeekDone = false;
     const gestureEvents = ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'click', 'wheel'];
+
+    function seekToAudibleStart() {
+      if (initialSeekDone) return;
+      try {
+        if (audio.readyState >= 1 && audio.currentTime < AUDIO_START_SEC) {
+          audio.currentTime = AUDIO_START_SEC;
+          initialSeekDone = true;
+        }
+      } catch {}
+    }
+
+    audio.addEventListener('loadedmetadata', seekToAudibleStart, { once: true });
+
+    function isPageActive() {
+      return !document.hidden && document.hasFocus();
+    }
 
     function removeUnlockListeners() {
       for (const ev of gestureEvents) {
@@ -511,31 +524,48 @@
       }
     }
 
-    async function unlockAudio() {
-      if (unlocked && !audio.paused && !audio.muted) {
-        removeUnlockListeners();
-        return;
-      }
+    async function playIfActive() {
+      if (!isPageActive()) return false;
+      seekToAudibleStart();
       try {
         audio.muted = false;
         audio.volume = 0.6;
         if (audio.paused) await audio.play();
         unlocked = true;
         removeUnlockListeners();
-      } catch {}
+        return true;
+      } catch {
+        return false;
+      }
     }
 
+    async function unlockAudio() {
+      if (!isPageActive()) return;
+      await playIfActive();
+    }
+
+    function pauseAudio() {
+      if (!audio.paused) audio.pause();
+    }
+
+    // Pause immediately when switching tabs, minimizing, or switching to another app
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        pauseAudio();
+      } else if (document.hasFocus()) {
+        playIfActive();
+      }
+    });
+    window.addEventListener('blur', pauseAudio);
+    window.addEventListener('pagehide', pauseAudio);
+    window.addEventListener('focus', () => {
+      if (!document.hidden) playIfActive();
+    });
+
+    // Initial playback on load (only if page is active/focused)
     (async () => {
-      try {
-        audio.muted = false;
-        await audio.play();
-        unlocked = true;
-      } catch {
-        // Fallback: start muted right away so it's ready, and unmute on first gesture
-        try {
-          audio.muted = true;
-          await audio.play();
-        } catch {}
+      const ok = await playIfActive();
+      if (!ok) {
         for (const ev of gestureEvents) {
           window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
         }
