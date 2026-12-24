@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body>
   <!-- Futuristic Boot Sequence Overlay (brief, auto-dismisses) -->
@@ -195,28 +195,6 @@
       </div>
     </section>
 
-    <!-- NS Grade Scale -->
-    <section class="card quick-ns">
-      <div class="quick-ns-top">
-        <div class="quick-left">
-          <div class="quick-title-wrap">
-            <label for="quick-ns-input" class="quick-label">NS to Grade Scale</label>
-            <span class="quick-meaning" id="quick-meaning">Above class average</span>
-          </div>
-        </div>
-        <div class="quick-right">
-          <input type="number" id="quick-ns-input" class="mono quick-input" inputmode="decimal" step="0.01" min="-4" max="4" value="1.30" />
-          <div class="quick-result" id="quick-result"></div>
-        </div>
-      </div>
-
-      <div class="slider-wrap">
-        <input type="range" id="quick-ns-slider" class="ns-slider" min="-2.2" max="2.2" step="0.01" value="1.30" aria-label="Slide to explore normalized score grades" />
-      </div>
-
-      <div class="ns-scale" id="ns-scale" aria-label="NS grade scale"></div>
-    </section>
-
     <footer class="footer">
       <span class="footer-dev">
         Developed by
@@ -228,7 +206,7 @@
     </footer>
   </div>
 
-  <script src="grading.js?v=23"></script>
-  <script src="app.js?v=23"></script>
+  <script src="grading.js?v=24"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>

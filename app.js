@@ -4,16 +4,14 @@
   const {
     GRADES,
     getGradeInfo,
-    gradeFromNS,
     evaluateCourse,
     formatNum,
   } = window.NSUTGrading;
 
   const STORAGE_KEY = 'nsut_approx_calc_v6';
-  const THEME_FLAG = 'nsut_doomsday_theme_v1';
   const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 66; // r = 66 -> 414.69
 
-  // Doomsday red-to-orange palette for the NS scale & grade badges
+  // Doomsday red-to-orange palette for the grade badges
   const DOOM_GRADE_PALETTE = {
     F:    { color: '#ff2e43', bg: 'rgba(139, 0, 24, 0.24)' },
     D:    { color: '#ff4757', bg: 'rgba(176, 0, 32, 0.22)' },
@@ -23,17 +21,6 @@
     A:    { color: '#ffa233', bg: 'rgba(255, 120, 0, 0.20)' },
     'A+': { color: '#ffbc38', bg: 'rgba(255, 152, 0, 0.20)' },
     O:    { color: '#ffd166', bg: 'rgba(255, 183, 3, 0.20)' },
-  };
-
-  const GRADE_MID_NS = {
-    F: -1.8,
-    D: -1.25,
-    C: -0.75,
-    B: -0.25,
-    'B+': 0.25,
-    A: 0.75,
-    'A+': 1.3,
-    O: 1.75,
   };
 
   function doomColor(grade) {
@@ -260,45 +247,6 @@
     tr.children[5].innerHTML = nsHtml(r);
     tr.children[6].innerHTML = gradeHtml(r);
     updateBanner();
-  }
-
-  function renderQuickNS() {
-    const inputEl = document.getElementById('quick-ns-input');
-    const sliderEl = document.getElementById('quick-ns-slider');
-    const raw = Number(inputEl.value);
-    const { ns, grade, gp } = gradeFromNS(raw);
-    const pal = doomColor(grade);
-
-    if (Number.isFinite(raw)) {
-      sliderEl.value = Math.max(-2.2, Math.min(2.2, raw));
-    }
-
-    const meaning = !Number.isFinite(ns)
-      ? 'Enter a valid Normalized Score'
-      : ns > 0
-        ? 'Above class average'
-        : ns < 0
-          ? 'Below class average'
-          : 'At class average';
-    document.getElementById('quick-meaning').textContent = meaning;
-
-    document.getElementById('quick-result').innerHTML = Number.isFinite(ns)
-      ? `<span class="grade-badge" style="color:${pal.color};background:${pal.bg};font-size:15px;height:34px;padding:0 13px;">${grade}</span><span class="mono" style="font-weight:700;font-size:14px;">${gp} GP</span>`
-      : '';
-
-    const ordered = [...GRADES].reverse();
-    document.getElementById('ns-scale').innerHTML = ordered
-      .map((g) => {
-        const gpPal = doomColor(g.grade);
-        const active = Number.isFinite(ns) && g.grade === grade;
-        return `
-          <button type="button" class="scale-seg ${active ? 'active' : ''}" data-pick-grade="${g.grade}" style="color:${active ? gpPal.color : ''};background:${active ? gpPal.bg : ''}">
-            <span class="sg">${g.grade} · ${g.gp}</span>
-            <span class="sr">${g.nsRange}</span>
-          </button>
-        `;
-      })
-      .join('');
   }
 
   function renderRules() {
@@ -646,26 +594,10 @@
     }, 200);
   });
 
-  document.getElementById('quick-ns-input').addEventListener('input', renderQuickNS);
-  document.getElementById('quick-ns-slider').addEventListener('input', (e) => {
-    document.getElementById('quick-ns-input').value = Number(e.target.value).toFixed(2);
-    renderQuickNS();
-  });
-  document.getElementById('ns-scale').addEventListener('click', (e) => {
-    const seg = e.target.closest('[data-pick-grade]');
-    if (!seg) return;
-    const val = GRADE_MID_NS[seg.dataset.pickGrade];
-    if (val !== undefined) {
-      document.getElementById('quick-ns-input').value = val.toFixed(2);
-      renderQuickNS();
-    }
-  });
-
   // Boot
   lockDoomsdayTheme();
   renderRules();
   renderTable();
-  renderQuickNS();
   initEmbers();
   initAudio();
   runBoot();
