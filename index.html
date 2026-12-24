@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050505" />
+  <title>NSUT CGPA Calculator</title>
+  <link rel="icon" type="image/png" href="assets/nsut-logo.png" />
+  <meta name="description" content="NSUT CGPA & SGPA Calculator. Enter your marks and class average out of 100 to calculate your Normalized Score, grade, and SGPA." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=18" />
+</head>
+<body>
+  <!-- Futuristic Boot Sequence Overlay (brief, auto-dismisses) -->
+  <div id="boot-overlay" class="boot-overlay" aria-hidden="true">
+    <div class="boot-box">
+      <div class="boot-emblem">
+        <img src="assets/nsut-logo.png" alt="NSUT Logo" width="68" height="68" class="boot-logo-img" />
+      </div>
+      <div class="boot-title">NSUT CGPA Calculator</div>
+      <div class="boot-bar"><span class="boot-bar-fill"></span></div>
+    </div>
+  </div>
+
+  <!-- Atmospheric Background Layers (Doctor Doom Remastered Animation) -->
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-doom-wrap">
+      <img src="assets/doctor-doom-bg.jpg" alt="" class="bg-doom-img" id="doom-bg" decoding="async" />
+    </div>
+    <div class="bg-colorgrade"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-vignette"></div>
+    <div class="bg-sweep"></div>
+    <div class="bg-scanlines"></div>
+    <canvas id="ember-canvas"></canvas>
+  </div>
+
+  <!-- Compulsory Theme Audio (autoplays on load, unlocks on first interaction if blocked) -->
+  <audio id="doom-audio" src="assets/avengers-theme.mp3" autoplay loop preload="auto"></audio>
+
+  <div class="app">
+    <!-- Top Command Bar -->
+    <header class="header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <img src="assets/nsut-logo.png" alt="NSUT Logo" width="46" height="46" class="nsut-logo-img" />
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title">NSUT CGPA Calculator</div>
+          <div class="brand-sub">Netaji Subhas University of Technology</div>
+        </div>
+      </div>
+
+      <div class="header-btns">
+        <button class="btn btn-hud" id="btn-rules" aria-expanded="false" aria-controls="rules-drawer">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>NSUT Rules</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible NSUT Grading Rules Drawer -->
+    <section id="rules-drawer" class="card rules-drawer" hidden>
+      <div class="rules-cols">
+        <div class="rules-box">
+          <div class="rules-box-head">
+            <h3>Relative Grading (Table 4)</h3>
+            <span class="mini-pill mono">Strength &gt; 30</span>
+          </div>
+          <p class="muted"><code>NS = (Marks − Average) / SD</code> (rounded to 2 decimal places)</p>
+          <table class="mini-table">
+            <thead><tr><th>NS Range</th><th>Grade</th><th>GP</th></tr></thead>
+            <tbody id="rules-t4"></tbody>
+          </table>
+        </div>
+        <div class="rules-box">
+          <div class="rules-box-head">
+            <h3>Absolute Grading (Table 5)</h3>
+            <span class="mini-pill mono">Strength ≤ 30</span>
+          </div>
+          <p class="muted">Applied automatically when class strength is 30 or less</p>
+          <table class="mini-table">
+            <thead><tr><th>Marks</th><th>Grade</th><th>GP</th></tr></thead>
+            <tbody id="rules-t5"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="mod-notes">
+        <span class="mod-notes-title">Grade Bounds (Auto-Applied):</span>
+        <span class="mod-pill mod-cap"><b>&lt; 30</b> marks → F</span>
+        <span class="mod-pill mod-cap"><b>&lt; 85</b> marks → max A+</span>
+        <span class="mod-pill mod-boost"><b>&gt; 40</b> marks → min D</span>
+        <span class="mod-pill mod-boost"><b>&gt; 95</b> marks → O</span>
+      </div>
+    </section>
+
+    <!-- Hero Summary -->
+    <section class="sgpa-hero" aria-label="SGPA summary">
+      <div class="hero-glow" aria-hidden="true"></div>
+
+      <div class="hero-left">
+        <h1 class="hero-title">Semester GPA &amp; Grades</h1>
+        <p class="hero-subtitle">Enter your marks and class average out of 100 to estimate your SGPA.</p>
+
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <span class="stat-label">Percentage</span>
+            <span class="stat-val mono" id="chip-pct">—%</span>
+          </div>
+          <div class="hero-stat">
+            <span class="stat-label">Subjects</span>
+            <span class="stat-val mono" id="chip-subs">0</span>
+          </div>
+          <div class="hero-stat">
+            <span class="stat-label">Credits</span>
+            <span class="stat-val mono" id="chip-cr">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Futuristic Multi-Ring Circular HUD Gauge -->
+      <div class="hero-gauge" aria-label="Estimated SGPA gauge">
+        <svg viewBox="0 0 180 180" class="gauge-svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="hudArcGrad" x1="0" y1="0" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ff5722"/>
+              <stop offset="55%" stop-color="#ff1e42"/>
+              <stop offset="100%" stop-color="#b00020"/>
+            </linearGradient>
+            <filter id="hudGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3.5" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <!-- Outer slow rotating reticle -->
+          <circle cx="90" cy="90" r="84" class="gauge-reticle-outer"/>
+          <!-- Inner counter-rotating dashed arc -->
+          <circle cx="90" cy="90" r="76" class="gauge-reticle-inner"/>
+          <!-- Precision track -->
+          <circle cx="90" cy="90" r="66" class="gauge-track"/>
+          <!-- Glowing progress arc (r=66 -> C=414.69) -->
+          <circle cx="90" cy="90" r="66" class="gauge-fill" id="gauge-ring" stroke="url(#hudArcGrad)" filter="url(#hudGlow)" stroke-dasharray="414.69" stroke-dashoffset="414.69"/>
+          <!-- Subtle crosshair ticks -->
+          <g class="gauge-ticks">
+            <line x1="90" y1="2" x2="90" y2="10"/>
+            <line x1="90" y1="170" x2="90" y2="178"/>
+            <line x1="2" y1="90" x2="10" y2="90"/>
+            <line x1="170" y1="90" x2="178" y2="90"/>
+          </g>
+        </svg>
+        <div class="gauge-center">
+          <span class="gauge-tag mono">SGPA</span>
+          <span class="sgpa-value" id="out-sgpa">—</span>
+          <span class="sgpa-denom mono">/ 10.00</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Subjects Table -->
+    <section class="card main-card">
+      <div class="card-head">
+        <div class="head-left">
+          <h2>Your Subjects</h2>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-ghost btn-sm" id="btn-clear">Clear</button>
+          <button class="btn btn-primary btn-sm" id="btn-add">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add Subject</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="subject-table">
+          <thead>
+            <tr>
+              <th class="col-name">Subject</th>
+              <th class="col-num">Credits</th>
+              <th class="col-num" title="> 30 uses Relative NS (Table 4); ≤ 30 uses Absolute (Table 5)">Strength</th>
+              <th class="col-num">Your Marks <small>/100</small></th>
+              <th class="col-num">Class Avg <small>/100</small></th>
+              <th class="col-ns">Est. NS</th>
+              <th class="col-grade">Approx. Grade</th>
+              <th class="col-del" aria-label="Remove"></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card-foot">
+        <div class="foot-legend">
+          <span class="legend-dot rel"></span><span>Strength <b>&gt; 30</b>: Relative grading</span>
+          <span class="sep">·</span>
+          <span class="legend-dot abs"></span><span>Strength <b>≤ 30</b>: Absolute grading</span>
+        </div>
+        <label class="sd-opt" title="Optional: override the automatic SD estimate if you know your exact class SD">
+          <span>Custom SD</span>
+          <input type="number" id="custom-sd" class="mono sd-opt-in" inputmode="decimal" min="1" max="50" step="0.5" placeholder="Auto" />
+        </label>
+      </div>
+    </section>
+
+    <!-- NS Grade Scale -->
+    <section class="card quick-ns">
+      <div class="quick-ns-top">
+        <div class="quick-left">
+          <div class="quick-title-wrap">
+            <label for="quick-ns-input" class="quick-label">NS to Grade Scale</label>
+            <span class="quick-meaning" id="quick-meaning">Above class average</span>
+          </div>
+        </div>
+        <div class="quick-right">
+          <input type="number" id="quick-ns-input" class="mono quick-input" inputmode="decimal" step="0.01" min="-4" max="4" value="1.30" />
+          <div class="quick-result" id="quick-result"></div>
+        </div>
+      </div>
+
+      <div class="slider-wrap">
+        <input type="range" id="quick-ns-slider" class="ns-slider" min="-2.2" max="2.2" step="0.01" value="1.30" aria-label="Slide to explore normalized score grades" />
+      </div>
+
+      <div class="ns-scale" id="ns-scale" aria-label="NS grade scale"></div>
+    </section>
+
+    <footer class="footer">
+      <span>NSUT Relative &amp; Absolute Grading · Saved automatically in your browser</span>
+      <span class="footer-sep">·</span>
+      <span class="footer-dev">
+        Developed by
+        <a href="https://www.linkedin.com/in/bhaskarthakur025/" target="_blank" rel="noopener noreferrer" class="dev-link">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+          <span>Bhaskar Thakur</span>
+        </a>
+      </span>
+    </footer>
+  </div>
+
+  <script src="grading.js?v=18"></script>
+  <script src="app.js?v=18"></script>
+</body>
+</html>
